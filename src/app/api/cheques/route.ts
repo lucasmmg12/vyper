@@ -5,7 +5,7 @@ import {
     sendDirectWhatsAppMessage,
     sendWhatsAppTemplate,
 } from '@/lib/builderbot';
-import { COOKIE_NAME, verifyToken, isEzeRawsonUser } from '@/lib/auth';
+import { COOKIE_NAME, verifyToken, isBranchRestrictedUser } from '@/lib/auth';
 
 const db = supabaseAdmin || supabase;
 
@@ -388,7 +388,7 @@ export async function GET(request: NextRequest) {
     try {
         const token = request.cookies.get(COOKIE_NAME)?.value;
         const sessionUser = token ? await verifyToken(token) : null;
-        if (sessionUser && isEzeRawsonUser(sessionUser.email)) {
+        if (sessionUser && isBranchRestrictedUser(sessionUser.email)) {
             return NextResponse.json({ ok: false, error: 'Acceso restringido' }, { status: 403 });
         }
         const [cheques, razonesSociales, bancos, comprasRes] = await Promise.all([
@@ -427,7 +427,7 @@ export async function POST(request: NextRequest) {
     try {
         const token = request.cookies.get(COOKIE_NAME)?.value;
         const sessionUser = token ? await verifyToken(token) : null;
-        if (sessionUser && isEzeRawsonUser(sessionUser.email)) {
+        if (sessionUser && isBranchRestrictedUser(sessionUser.email)) {
             return NextResponse.json({ ok: false, error: 'Acceso restringido' }, { status: 403 });
         }
         const body = await request.json();

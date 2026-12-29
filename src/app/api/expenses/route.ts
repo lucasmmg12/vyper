@@ -1,7 +1,7 @@
 
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { verifyToken, COOKIE_NAME, isEzeRawsonUser } from '@/lib/auth';
+import { verifyToken, COOKIE_NAME, getRestrictedBranch } from '@/lib/auth';
 
 async function getSessionUser(request: Request) {
     try {
@@ -17,7 +17,7 @@ async function getSessionUser(request: Request) {
 export async function POST(request: Request) {
     try {
         const user = await getSessionUser(request);
-        const forceRawson = isEzeRawsonUser(user?.email);
+        const restrictedBranch = getRestrictedBranch(user?.email);
         const body = await request.json();
         const data = Array.isArray(body) ? body : [body];
 
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
             category: item.category,
             amount: parseFloat(item.amount),
             observations: item.observations,
-            branch: forceRawson ? 'Rawson' : item.branch,
+            branch: restrictedBranch ?? item.branch,
             legacy_id: item.id_egreso?.toString()
         }));
 
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
     const user = await getSessionUser(request);
-    const forceRawson = isEzeRawsonUser(user?.email);
+    const restrictedBranch = getRestrictedBranch(user?.email);
     const { searchParams } = new URL(request.url);
     const limit = searchParams.get('limit');
 
@@ -57,8 +57,8 @@ export async function GET(request: Request) {
         .select('*')
         .order('date', { ascending: false });
 
-    if (forceRawson) {
-        query = query.eq('branch', 'Rawson');
+    if (restrictedBranch) {
+        query = query.eq('branch', restrictedBranch);
     }
 
     if (limit) {
@@ -73,7 +73,7 @@ export async function GET(request: Request) {
 
 export async function DELETE(request: Request) {
     const user = await getSessionUser(request);
-    const forceRawson = isEzeRawsonUser(user?.email);
+    const restrictedBranch = getRestrictedBranch(user?.email);
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
@@ -84,8 +84,8 @@ export async function DELETE(request: Request) {
         .delete()
         .eq('id', id);
 
-    if (forceRawson) {
-        query = query.eq('branch', 'Rawson');
+    if (restrictedBranch) {
+        query = query.eq('branch', restrictedBranch);
     }
 
     const { error } = await query;
@@ -97,14 +97,14 @@ export async function DELETE(request: Request) {
 export async function PUT(request: Request) {
     try {
         const user = await getSessionUser(request);
-        const forceRawson = isEzeRawsonUser(user?.email);
+        const restrictedBranch = getRestrictedBranch(user?.email);
         const body = await request.json();
         const { id, ...updates } = body;
 
         if (!id) return NextResponse.json({ error: 'ID required' }, { status: 400 });
 
-        if (forceRawson) {
-            updates.branch = 'Rawson';
+        if (restrictedBranch) {
+            updates.branch = restrictedBranch;
         }
 
         let query = supabase
@@ -112,8 +112,8 @@ export async function PUT(request: Request) {
             .update(updates)
             .eq('id', id);
 
-        if (forceRawson) {
-            query = query.eq('branch', 'Rawson');
+        if (restrictedBranch) {
+            query = query.eq('branch', restrictedBranch);
         }
 
         const { data, error } = await query.select();

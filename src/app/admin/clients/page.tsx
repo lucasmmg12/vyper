@@ -26,14 +26,14 @@ export default function ClientsPage() {
     const [loading, setLoading] = useState(false);
     const [showImporter, setShowImporter] = useState(false);
     const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-    const [isEzeUser, setIsEzeUser] = useState(false);
+    const [hideCrm, setHideCrm] = useState(false);
 
     useEffect(() => {
         fetch('/api/auth/me')
             .then(r => (r.ok ? r.json() : null))
             .then(data => {
-                if (data?.user?.email?.toLowerCase() === 'eze@growlabs.com') {
-                    setIsEzeUser(true);
+                if (data?.user?.hideCrmAndCheques || data?.user?.restrictedBranch) {
+                    setHideCrm(true);
                 }
             })
             .catch(() => {});
@@ -199,7 +199,7 @@ export default function ClientsPage() {
                                         <th style={{ padding: '0.75rem 0.5rem', color: '#111' }}>Teléfono</th>
                                         <th style={{ padding: '0.75rem 0.5rem', textAlign: 'right', color: '#111' }}>Coins</th>
                                         <th style={{ padding: '0.75rem 0.5rem', textAlign: 'right', color: '#111' }}>Deuda</th>
-                                        {!isEzeUser && <th style={{ padding: '0.75rem 0.5rem', textAlign: 'right', color: '#111' }}>CRM</th>}
+                                        {!hideCrm && <th style={{ padding: '0.75rem 0.5rem', textAlign: 'right', color: '#111' }}>CRM</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -223,7 +223,7 @@ export default function ClientsPage() {
                                             <td style={{ padding: '0.75rem 0.5rem', textAlign: 'right', fontWeight: 700, color: c.debt_balance > 0 ? '#ef4444' : '#10b981' }}>
                                                 ${c.debt_balance.toLocaleString()}
                                             </td>
-                                            {!isEzeUser && (
+                                            {!hideCrm && (
                                                 <td style={{ padding: '0.75rem 0.5rem', textAlign: 'right' }} onClick={e => e.stopPropagation()}>
                                                     {c.phone && (
                                                         <Link

@@ -1,7 +1,7 @@
 
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { verifyToken, COOKIE_NAME, isEzeRawsonUser } from '@/lib/auth';
+import { verifyToken, COOKIE_NAME, getRestrictedBranch } from '@/lib/auth';
 import { parseISO, addMonths, differenceInMonths, format, getDay, subMonths, startOfMonth, isAfter } from 'date-fns';
 
 export async function GET(request: Request) {
@@ -10,7 +10,7 @@ export async function GET(request: Request) {
         const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${COOKIE_NAME}=([^;]+)`));
         const token = match ? decodeURIComponent(match[1]) : null;
         const user = token ? await verifyToken(token) : null;
-        const forceRawson = isEzeRawsonUser(user?.email);
+        const restrictedBranch = getRestrictedBranch(user?.email);
 
         let salesQuery = supabase
             .from('sales')
@@ -19,9 +19,9 @@ export async function GET(request: Request) {
             .from('expenses')
             .select('date, amount, category, branch');
 
-        if (forceRawson) {
-            salesQuery = salesQuery.eq('branch', 'Rawson');
-            expensesQuery = expensesQuery.eq('branch', 'Rawson');
+        if (restrictedBranch) {
+            salesQuery = salesQuery.eq('branch', restrictedBranch);
+            expensesQuery = expensesQuery.eq('branch', restrictedBranch);
         }
 
         const [{ data: sales, error: salesError }, { data: expenses, error: expensesError }] = await Promise.all([

@@ -38,20 +38,18 @@ export default function CommandPalette() {
     const [clients, setClients] = useState<any[]>([]);
     const [products, setProducts] = useState<any[]>([]);
     const [toasts, setToasts] = useState<ToastItem[]>([]);
-    const [userEmail, setUserEmail] = useState<string>('');
+    const [hideCrmAndCheques, setHideCrmAndCheques] = useState(false);
 
     useEffect(() => {
         fetch('/api/auth/me')
             .then(r => (r.ok ? r.json() : null))
             .then(data => {
-                if (data?.user?.email) {
-                    setUserEmail(String(data.user.email).toLowerCase());
+                if (data?.user?.hideCrmAndCheques || data?.user?.restrictedBranch) {
+                    setHideCrmAndCheques(true);
                 }
             })
             .catch(() => {});
     }, []);
-
-    const isEzeUser = userEmail === 'eze@growlabs.com';
 
     // Global Toast listener
     useEffect(() => {
@@ -103,7 +101,7 @@ export default function CommandPalette() {
 
     const navPages = [
         { label: 'Inicio (Ventas POS & Egresos)', href: '/admin', icon: LayoutDashboard },
-        ...(!isEzeUser
+        ...(!hideCrmAndCheques
             ? [
                   { label: 'Whatsapp CRM (Pantalla Completa)', href: '/admin/crm', icon: MessageSquare },
                   { label: 'Cheques y eCheqs (Emitidos y Recibidos)', href: '/admin/cheques', icon: CreditCard },
@@ -307,7 +305,7 @@ export default function CommandPalette() {
                                             padding: '0.25rem 0.5rem',
                                         }}
                                     >
-                                        {isEzeUser ? 'Clientes' : 'Clientes (Clic para abrir en Whatsapp CRM)'}
+                                        {hideCrmAndCheques ? 'Clientes' : 'Clientes (Clic para abrir en Whatsapp CRM)'}
                                     </div>
                                     {filteredClients.map(c => (
                                         <div
@@ -315,7 +313,7 @@ export default function CommandPalette() {
                                             onClick={() => {
                                                 setIsOpen(false);
                                                 setQuery('');
-                                                if (!isEzeUser && c.phone) {
+                                                if (!hideCrmAndCheques && c.phone) {
                                                     router.push(`/admin/crm?phone=${encodeURIComponent(c.phone)}`);
                                                 } else {
                                                     router.push('/admin/clients');
@@ -341,7 +339,7 @@ export default function CommandPalette() {
                                                     {Number(c.debt_balance || 0).toLocaleString('es-AR')}
                                                 </div>
                                             </div>
-                                            {!isEzeUser && (
+                                            {!hideCrmAndCheques && (
                                                 <span
                                                     style={{
                                                         padding: '0.25rem 0.6rem',

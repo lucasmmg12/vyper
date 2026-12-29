@@ -38,7 +38,20 @@ export default function EditClientModal({ client, onClose, onSuccess }: EditClie
     const [transactionAmount, setTransactionAmount] = useState('');
     const [transactionNotes, setTransactionNotes] = useState('');
     const [transactionBranch, setTransactionBranch] = useState('Rawson');
+    const [restrictedBranch, setRestrictedBranch] = useState<string | null>(null);
     const [transactionLoading, setTransactionLoading] = useState(false);
+
+    useEffect(() => {
+        fetch('/api/auth/me')
+            .then(r => (r.ok ? r.json() : null))
+            .then(d => {
+                if (d?.user?.restrictedBranch) {
+                    setRestrictedBranch(d.user.restrictedBranch);
+                    setTransactionBranch(d.user.restrictedBranch);
+                }
+            })
+            .catch(() => {});
+    }, []);
 
     // History State
     const [history, setHistory] = useState<any[]>([]);
@@ -362,12 +375,17 @@ export default function EditClientModal({ client, onClose, onSuccess }: EditClie
                                 </div>
 
                                 <select
-                                    value={transactionBranch}
-                                    onChange={e => setTransactionBranch(e.target.value)}
+                                    value={restrictedBranch ?? transactionBranch}
+                                    disabled={Boolean(restrictedBranch)}
+                                    onChange={e => setTransactionBranch(restrictedBranch ?? e.target.value)}
                                     style={{ width: '100%', padding: '0.5rem', background: '#000', border: '1px solid #333', color: '#fff' }}
                                 >
-                                    <option value="Rawson">Sucursal Rawson</option>
-                                    <option value="Rivadavia">Sucursal Rivadavia</option>
+                                    {(!restrictedBranch || restrictedBranch === 'Rawson') && (
+                                        <option value="Rawson">Sucursal Rawson</option>
+                                    )}
+                                    {(!restrictedBranch || restrictedBranch === 'Rivadavia') && (
+                                        <option value="Rivadavia">Sucursal Rivadavia</option>
+                                    )}
                                 </select>
 
                                 <div style={{ display: 'grid', gap: '0.5rem' }}>

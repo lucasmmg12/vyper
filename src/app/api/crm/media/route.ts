@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { COOKIE_NAME, verifyToken, isBranchRestrictedUser } from '@/lib/auth';
 
 const db = supabaseAdmin || supabase;
 const BUCKET = 'whatsapp-media';
@@ -117,6 +118,11 @@ async function transcribeAudioBuffer(
 
 export async function POST(request: NextRequest) {
     try {
+        const token = request.cookies.get(COOKIE_NAME)?.value;
+        const sessionUser = token ? await verifyToken(token) : null;
+        if (sessionUser && isBranchRestrictedUser(sessionUser.email)) {
+            return NextResponse.json({ error: 'Acceso restringido' }, { status: 403 });
+        }
         const contentTypeHeader = request.headers.get('content-type') || '';
 
         // 1. JSON Request: Transcribe an existing audio URL (and optionally save to messageId)

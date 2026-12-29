@@ -2,6 +2,18 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { sendDebtNotification } from '@/lib/builderbot';
+import { verifyToken, COOKIE_NAME, getRestrictedBranch } from '@/lib/auth';
+
+async function getSessionUser(request: Request) {
+    try {
+        const cookieHeader = request.headers.get('cookie') || '';
+        const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${COOKIE_NAME}=([^;]+)`));
+        const token = match ? decodeURIComponent(match[1]) : null;
+        return token ? await verifyToken(token) : null;
+    } catch {
+        return null;
+    }
+}
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
@@ -40,8 +52,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
     try {
+        const sessionUser = await getSessionUser(request);
+        const restrictedBranch = getRestrictedBranch(sessionUser?.email);
         const body = await request.json();
-        const { client_id, client_name, amount, transaction_type, notes, branch } = body;
+        const { client_id, client_name, amount, transaction_type, notes } = body;
+        const branch = restrictedBranch ?? body.branch;
 
         if (!client_id || !amount || !transaction_type) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });

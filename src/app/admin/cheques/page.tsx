@@ -615,7 +615,7 @@ export default function AdminChequesPage() {
                     prev.map(c => (c.id === chq.id ? { ...c, estado: chq.estado } : c))
                 );
                 showVyperToast(
-                    'Tu sesión activa es Ezequiel (Rawson). Iniciá sesión con fer@growlabs.com para gestionar Cheques.',
+                    'Tu sesión activa es de sucursal restringida. Iniciá sesión con fer@growlabs.com para gestionar Cheques.',
                     'error'
                 );
                 return;

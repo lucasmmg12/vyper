@@ -10,30 +10,46 @@ const LEGACY_COOKIE_NAME = 'vyper-admin-token';
 const SESSION_VERSION = 'v2';
 
 export type UserRole = 'superadmin' | 'administrador' | 'vendedor';
+export type RestrictedBranch = 'Rawson' | 'Rivadavia';
 
 export interface AuthUser {
   id: string;
   email: string;
   nombre: string;
   rol: UserRole;
-  restrictedBranch?: string | null;
+  restrictedBranch?: RestrictedBranch | null;
   hideCrmAndCheques?: boolean;
 }
 
+const BRANCH_RESTRICTED_USERS: Record<string, RestrictedBranch> = {
+  'eze@growlabs.com': 'Rawson',
+  'rivadavia@growlabs.com': 'Rivadavia',
+};
+
+export function getRestrictedBranch(email?: string | null): RestrictedBranch | null {
+  const normalized = (email || '').toLowerCase().trim();
+  return BRANCH_RESTRICTED_USERS[normalized] ?? null;
+}
+
+export function isBranchRestrictedUser(email?: string | null): boolean {
+  return getRestrictedBranch(email) !== null;
+}
+
 export function isEzeRawsonUser(email?: string | null): boolean {
-  return (email || '').toLowerCase().trim() === 'eze@growlabs.com';
+  return getRestrictedBranch(email) === 'Rawson';
 }
 
 export async function createToken(user: AuthUser): Promise<string> {
-  const isEze = isEzeRawsonUser(user.email);
+  const restrictedBranch = getRestrictedBranch(user.email);
+  const hideCrmAndCheques = restrictedBranch !== null;
   return await new SignJWT({
     id: user.id,
     email: user.email,
     nombre: user.nombre,
     rol: user.rol,
     ver: SESSION_VERSION,
-    restrictedBranch: isEze ? 'Rawson' : null,
-    hideCrmAndCheques: isEze,
+    restrictedBranch,
+    hideCrmAndCheques,
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -48,14 +64,15 @@ export async function verifyToken(token: string): Promise<AuthUser | null> {
       return null;
     }
     const email = (payload.email as string) || '';
-    const isEze = isEzeRawsonUser(email);
+    const restrictedBranch = getRestrictedBranch(email);
+    const hideCrmAndCheques = restrictedBranch !== null;
     return {
       id: payload.id as string,
       email,
       nombre: payload.nombre as string,
       rol: payload.rol as UserRole,
-      restrictedBranch: isEze ? 'Rawson' : null,
-      hideCrmAndCheques: isEze,
+      restrictedBranch,
+      hideCrmAndCheques,
     };
   } catch {
     return null;

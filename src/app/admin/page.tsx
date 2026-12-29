@@ -16,25 +16,24 @@ export default function AdminPage() {
     const [showImporter, setShowImporter] = useState(false);
     const [showSummaryModal, setShowSummaryModal] = useState(false);
     const [unreadCrm, setUnreadCrm] = useState(0);
-    const [isEzeUser, setIsEzeUser] = useState(false);
+    const [hideCrm, setHideCrm] = useState(true);
 
     useEffect(() => {
         fetch('/api/auth/me')
-            .then(r => r.json())
+            .then(r => (r.ok ? r.json() : null))
             .then(d => {
-                const email = (d?.user?.email || '').toLowerCase().trim();
-                if (email === 'eze@growlabs.com') {
-                    setIsEzeUser(true);
-                }
+                const restricted = Boolean(d?.user?.hideCrmAndCheques || d?.user?.restrictedBranch);
+                setHideCrm(restricted);
             })
             .catch(() => {});
     }, []);
 
     useEffect(() => {
-        if (isEzeUser) return;
+        if (hideCrm) return;
         const fetchUnread = async () => {
             try {
                 const res = await fetch('/api/crm');
+                if (!res.ok) return;
                 const data = await res.json();
                 if (typeof data.totalUnread === 'number') {
                     setUnreadCrm(data.totalUnread);
@@ -46,7 +45,7 @@ export default function AdminPage() {
         fetchUnread();
         const interval = setInterval(fetchUnread, 10000);
         return () => clearInterval(interval);
-    }, []);
+    }, [hideCrm]);
 
     const handleSuccess = () => {
         showVyperToast(view === 'SALES' ? '✅ Venta registrada correctamente' : '✅ Egreso registrado correctamente');
@@ -80,7 +79,7 @@ export default function AdminPage() {
                         >
                             Egresos
                         </button>
-                        {!isEzeUser && (
+                        {!hideCrm && (
                             <button
                                 onClick={() => setView('CRM')}
                                 className={`nav-pill-button ${view === 'CRM' ? 'active' : ''}`}

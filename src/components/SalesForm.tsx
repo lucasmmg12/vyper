@@ -11,15 +11,15 @@ export default function SalesForm({ onSuccess }: { onSuccess: () => void }) {
         date: new Date().toISOString().split('T')[0]
     });
     const [loading, setLoading] = useState(false);
-    const [onlyRawson, setOnlyRawson] = useState(false);
+    const [restrictedBranch, setRestrictedBranch] = useState<string | null>(null);
 
     useEffect(() => {
         fetch('/api/auth/me')
-            .then(r => r.json())
+            .then(r => (r.ok ? r.json() : null))
             .then(d => {
-                if ((d?.user?.email || '').toLowerCase().trim() === 'eze@growlabs.com') {
-                    setOnlyRawson(true);
-                    setFormData(prev => ({ ...prev, branch: 'Rawson' }));
+                if (d?.user?.restrictedBranch) {
+                    setRestrictedBranch(d.user.restrictedBranch);
+                    setFormData(prev => ({ ...prev, branch: d.user.restrictedBranch }));
                 }
             })
             .catch(() => {});
@@ -61,12 +61,16 @@ export default function SalesForm({ onSuccess }: { onSuccess: () => void }) {
                     <div>
                         <label>Sucursal</label>
                         <select
-                            value={onlyRawson ? 'Rawson' : formData.branch}
-                            disabled={onlyRawson}
+                            value={restrictedBranch ?? formData.branch}
+                            disabled={Boolean(restrictedBranch)}
                             onChange={e => setFormData({ ...formData, branch: e.target.value })}
                         >
-                            <option value="Rawson" style={{ color: 'black' }}>Rawson</option>
-                            {!onlyRawson && <option value="Rivadavia" style={{ color: 'black' }}>Rivadavia</option>}
+                            {(!restrictedBranch || restrictedBranch === 'Rawson') && (
+                                <option value="Rawson" style={{ color: 'black' }}>Rawson</option>
+                            )}
+                            {(!restrictedBranch || restrictedBranch === 'Rivadavia') && (
+                                <option value="Rivadavia" style={{ color: 'black' }}>Rivadavia</option>
+                            )}
                         </select>
                     </div>
                 </div>

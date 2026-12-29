@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
+import { isBranchRestrictedUser } from '@/lib/auth';
 
 const COOKIE_NAME = 'vyper-admin-token-v2';
 const LEGACY_COOKIE_NAME = 'vyper-admin-token';
@@ -32,9 +33,9 @@ export async function middleware(request: NextRequest) {
       }
 
       const email = String(payload.email || '').toLowerCase().trim();
-      // Restriction for eze@growlabs.com: cannot access CRM, Cheques, or Usuarios
+      // Restriction for branch-exclusive users (Rawson / Rivadavia): cannot access CRM, Cheques, or Usuarios
       if (
-        email === 'eze@growlabs.com' &&
+        (isBranchRestrictedUser(email) || Boolean(payload.hideCrmAndCheques)) &&
         (pathname.startsWith('/admin/crm') ||
           pathname.startsWith('/admin/cheques') ||
           pathname.startsWith('/admin/usuarios'))

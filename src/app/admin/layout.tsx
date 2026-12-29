@@ -67,7 +67,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const [savingPass, setSavingPass] = useState(false);
     const isLoginPage = pathname === '/admin/login';
     const isCrmFullPage = pathname === '/admin/crm';
-    const isEzeUser = (user?.email || '').toLowerCase().trim() === 'eze@growlabs.com';
+    const isRestrictedBranchUser = Boolean(user?.hideCrmAndCheques || user?.restrictedBranch);
 
     useEffect(() => {
         try {
@@ -78,9 +78,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         }
     }, []);
 
-    // Poll unread WhatsApp messages for global sidebar badge (only after user is loaded and not eze@growlabs.com)
+    // Poll unread WhatsApp messages for global sidebar badge (only after user is loaded and not branch-restricted)
     useEffect(() => {
-        if (isLoginPage || !user || isEzeUser) return;
+        if (isLoginPage || !user || isRestrictedBranchUser) return;
         let stopped = false;
         const fetchUnread = async () => {
             if (stopped) return;
@@ -88,13 +88,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 const r = await fetch('/api/crm');
                 if (r.status === 403 || r.status === 401) {
                     stopped = true;
-                    // Re-sync current session user (e.g. if another tab logged in as eze@growlabs.com)
+                    // Re-sync current session user (e.g. if another tab logged in as a restricted user)
                     const meRes = await fetch('/api/auth/me').catch(() => null);
                     const meData = meRes ? await meRes.json().catch(() => null) : null;
                     if (meData?.authenticated && meData?.user) {
                         setUser(meData.user);
                         if (
-                            String(meData.user.email || '').toLowerCase().trim() === 'eze@growlabs.com' &&
+                            (meData.user.hideCrmAndCheques || meData.user.restrictedBranch) &&
                             (pathname.startsWith('/admin/crm') ||
                                 pathname.startsWith('/admin/cheques') ||
                                 pathname.startsWith('/admin/usuarios'))
@@ -119,7 +119,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             stopped = true;
             clearInterval(interval);
         };
-    }, [isLoginPage, user, isEzeUser, pathname, router]);
+    }, [isLoginPage, user, isRestrictedBranchUser, pathname, router]);
 
     const toggleSidebar = () => {
         setCollapsed(prev => {
@@ -260,7 +260,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
                         {navItems
                             .filter(item => {
-                                if (isEzeUser && (item.href === '/admin/crm' || item.href === '/admin/cheques')) {
+                                if (isRestrictedBranchUser && (item.href === '/admin/crm' || item.href === '/admin/cheques')) {
                                     return false;
                                 }
                                 return true;
@@ -343,7 +343,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                 {user.nombre}
                             </div>
                             <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>
-                                {isEzeUser ? 'Sucursal Rawson' : rolLabel[user.rol] || user.rol}
+                                {user.restrictedBranch ? `Sucursal ${user.restrictedBranch}` : rolLabel[user.rol] || user.rol}
                             </div>
                         </div>
                     )}

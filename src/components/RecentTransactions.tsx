@@ -21,14 +21,14 @@ export default function RecentTransactions({ type, refreshTrigger }: { type: Tra
     const [editingId, setEditingId] = useState<number | null>(null);
     const [editForm, setEditForm] = useState<Partial<Transaction>>({});
     const [loading, setLoading] = useState(false);
-    const [isRawsonOnly, setIsRawsonOnly] = useState(false);
+    const [restrictedBranch, setRestrictedBranch] = useState<string | null>(null);
 
     useEffect(() => {
         fetch('/api/auth/me')
             .then(r => (r.ok ? r.json() : null))
             .then(data => {
-                if (data?.user?.email?.toLowerCase() === 'eze@growlabs.com') {
-                    setIsRawsonOnly(true);
+                if (data?.user?.restrictedBranch) {
+                    setRestrictedBranch(data.user.restrictedBranch);
                 }
             })
             .catch(() => {});
@@ -180,13 +180,17 @@ export default function RecentTransactions({ type, refreshTrigger }: { type: Tra
                                         <td><input type="date" value={editForm.date?.split('T')[0]} onChange={e => setEditForm({ ...editForm, date: e.target.value })} style={{ padding: '0.3rem', fontSize: '0.8rem' }} /></td>
                                         <td>
                                             <select
-                                                value={isRawsonOnly ? 'Rawson' : editForm.branch}
-                                                onChange={e => setEditForm({ ...editForm, branch: isRawsonOnly ? 'Rawson' : e.target.value })}
-                                                disabled={isRawsonOnly}
+                                                value={restrictedBranch ?? editForm.branch}
+                                                onChange={e => setEditForm({ ...editForm, branch: restrictedBranch ?? e.target.value })}
+                                                disabled={Boolean(restrictedBranch)}
                                                 style={{ padding: '0.3rem', fontSize: '0.8rem' }}
                                             >
-                                                <option value="Rawson" style={{ color: 'black' }}>Rawson</option>
-                                                {!isRawsonOnly && <option value="Rivadavia" style={{ color: 'black' }}>Rivadavia</option>}
+                                                {(!restrictedBranch || restrictedBranch === 'Rawson') && (
+                                                    <option value="Rawson" style={{ color: 'black' }}>Rawson</option>
+                                                )}
+                                                {(!restrictedBranch || restrictedBranch === 'Rivadavia') && (
+                                                    <option value="Rivadavia" style={{ color: 'black' }}>Rivadavia</option>
+                                                )}
                                             </select>
                                         </td>
                                         <td>
